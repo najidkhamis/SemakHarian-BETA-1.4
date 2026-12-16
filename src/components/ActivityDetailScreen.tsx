@@ -3,6 +3,7 @@ import { CheckCircle2, Maximize2, Send, X } from 'lucide-react';
 import { TopBar } from './TopBar';
 import { ActivityImage } from './ActivityImage';
 import { DailyTask, FamilyProfile } from '../types';
+import { MAX_REPLY_LENGTH } from '../utils/firestoreValidation';
 
 interface ActivityDetailScreenProps {
   task: DailyTask;
@@ -133,6 +134,7 @@ export function ActivityDetailScreen({
                 <input
                   id="parent-reply-input"
                   type="text"
+                  maxLength={MAX_REPLY_LENGTH}
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   placeholder={`Tulis mesej ringkas untuk ${senderName}...`}

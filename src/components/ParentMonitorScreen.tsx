@@ -20,6 +20,10 @@ import {
   REMINDER_OFFSET_OPTIONS,
 } from '../data/initialTasks';
 import { getReminderTimeLabel } from '../utils/time';
+import {
+  MAX_SCHEDULED_TIME_LENGTH,
+  MAX_TASK_TITLE_LENGTH,
+} from '../utils/firestoreValidation';
 import { NotificationStatus } from '../App';
 
 interface ParentMonitorScreenProps {
@@ -470,6 +474,7 @@ export function ParentMonitorScreen({
                                 <input
                                   type="text"
                                   required
+                                  maxLength={MAX_TASK_TITLE_LENGTH}
                                   value={editTitle}
                                   onChange={(e) => setEditTitle(e.target.value)}
                                   aria-label="Nama aktiviti"
@@ -478,6 +483,7 @@ export function ParentMonitorScreen({
                                 <input
                                   type="text"
                                   required
+                                  maxLength={MAX_SCHEDULED_TIME_LENGTH}
                                   value={editTime}
                                   onChange={(e) => setEditTime(e.target.value)}
                                   aria-label="Masa dijadualkan"
@@ -728,6 +734,7 @@ export function ParentMonitorScreen({
                     id="new-task-title"
                     type="text"
                     required
+                    maxLength={MAX_TASK_TITLE_LENGTH}
                     value={newTitle}
                     onChange={(e) => {
                       setNewTitle(e.target.value);
@@ -751,6 +758,7 @@ export function ParentMonitorScreen({
                     id="new-task-time"
                     type="text"
                     required
+                    maxLength={MAX_SCHEDULED_TIME_LENGTH}
                     value={newTime}
                     onChange={(e) => setNewTime(e.target.value)}
                     placeholder="Contoh: 4:30 petang"

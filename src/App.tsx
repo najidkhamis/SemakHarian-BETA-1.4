@@ -20,6 +20,24 @@ import { ModeSelectScreen } from './components/ModeSelectScreen';
 import { ChildChecklistScreen } from './components/ChildChecklistScreen';
 import { ParentMonitorScreen } from './components/ParentMonitorScreen';
 import { ActivityDetailScreen } from './components/ActivityDetailScreen';
+import { AuthGateScreen } from './components/AuthGateScreen';
+import { useFirebaseAuth } from './components/FirebaseProvider';
+import {
+  addChildInFirestore,
+  addParentInFirestore,
+  addTasksInFirestore,
+  completeTaskInFirestore,
+  deleteTaskInFirestore,
+  ensureUserSeeded,
+  removeProfileInFirestore,
+  renameProfileInFirestore,
+  resetDemoInFirestore,
+  selectProfileInFirestore,
+  subscribeToFamilyData,
+  toggleAcknowledgeInFirestore,
+  updateReminderInFirestore,
+  updateTaskInFirestore,
+} from './services/familyFirestore';
 import { isTaskReminderDue, sortTasksByScheduledTime } from './utils/time';
 
 const STATE_STORAGE_KEY = 'semakharian_family_state_v2';
@@ -122,7 +140,6 @@ function loadFamilyState(): PersistedFamilyState {
       return { children, parents, activeChildId, activeParentId, tasks };
     }
 
-    // Migrate legacy v1 tasks if they exist
     const rawV1 = window.localStorage.getItem(LEGACY_TASKS_KEY);
     if (rawV1) {
       const parsedV1 = JSON.parse(rawV1);
@@ -198,8 +215,29 @@ function playGentleChime() {
 }
 
 export default function App() {
-  const [familyState, setFamilyState] =
+  const {
+    authReady,
+    user,
+    authLoading,
+    authError,
+    signInWithGoogle,
+    signOutUser,
+  } = useFirebaseAuth();
+
+  const [useLocalMode, setUseLocalMode] = useState(false);
+  const [localFamilyState, setLocalFamilyState] =
     useState<PersistedFamilyState>(loadFamilyState);
+  const [cloudFamilyState, setCloudFamilyState] =
+    useState<PersistedFamilyState>({
+      children: INITIAL_CHILDREN,
+      parents: INITIAL_PARENTS,
+      activeChildId: INITIAL_CHILDREN[0].id,
+      activeParentId: INITIAL_PARENTS[0].id,
+      tasks: [],
+    });
+  const [cloudLoading, setCloudLoading] = useState(false);
+  const [fatalError, setFatalError] = useState<Error | null>(null);
+
   const [screen, setScreen] = useState<ScreenView>('mode-select');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [dismissedReminderIds, setDismissedReminderIds] =
@@ -210,24 +248,97 @@ export default function App() {
     useState<NotificationStatus>(getInitialNotificationStatus);
   const notifiedIdsRef = useRef<Set<string>>(new Set());
 
-  const { children, parents, activeChildId, activeParentId, tasks } =
-    familyState;
+  const isCloudSynced = Boolean(authReady && user && user.emailVerified);
+  const uid = isCloudSynced ? user!.uid : null;
 
-  const activeChild =
-    children.find((c) => c.id === activeChildId) ?? children[0];
-  const activeParent =
-    parents.find((p) => p.id === activeParentId) ?? parents[0];
+  if (fatalError) {
+    throw fatalError;
+  }
 
   useEffect(() => {
+    if (!authReady || !user || !user.emailVerified) {
+      setCloudLoading(false);
+      return;
+    }
+
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
+    setCloudLoading(true);
+    setUseLocalMode(false);
+
+    ensureUserSeeded(user)
+      .then(() => {
+        if (!active) return;
+        let receivedProfiles = false;
+        let receivedTasks = false;
+
+        const maybeFinishLoading = () => {
+          if (receivedProfiles && receivedTasks) {
+            setCloudLoading(false);
+          }
+        };
+
+        unsubscribe = subscribeToFamilyData(user.uid, {
+          onUserSelection: (activeChildId, activeParentId) => {
+            setCloudFamilyState((prev) => ({
+              ...prev,
+              activeChildId,
+              activeParentId,
+            }));
+          },
+          onProfiles: (nextChildren, nextParents) => {
+            receivedProfiles = true;
+            setCloudFamilyState((prev) => ({
+              ...prev,
+              children:
+                nextChildren.length > 0
+                  ? nextChildren.slice(0, MAX_CHILDREN)
+                  : prev.children,
+              parents:
+                nextParents.length > 0
+                  ? nextParents.slice(0, MAX_PARENTS)
+                  : prev.parents,
+            }));
+            maybeFinishLoading();
+          },
+          onTasks: (nextTasks) => {
+            receivedTasks = true;
+            setCloudFamilyState((prev) => ({
+              ...prev,
+              tasks: nextTasks,
+            }));
+            maybeFinishLoading();
+          },
+          onError: (err) => {
+            setCloudLoading(false);
+            setFatalError(err);
+          },
+        });
+      })
+      .catch((err) => {
+        if (!active) return;
+        setCloudLoading(false);
+        setFatalError(err instanceof Error ? err : new Error(String(err)));
+      });
+
+    return () => {
+      active = false;
+      if (unsubscribe) unsubscribe();
+    };
+  }, [authReady, user]);
+
+  useEffect(() => {
+    if (isCloudSynced) return;
     try {
       window.localStorage.setItem(
         STATE_STORAGE_KEY,
-        JSON.stringify(familyState)
+        JSON.stringify(localFamilyState)
       );
     } catch {
       // Ignore storage quota errors gracefully
     }
-  }, [familyState]);
+  }, [localFamilyState, isCloudSynced]);
 
   useEffect(() => {
     try {
@@ -246,6 +357,15 @@ export default function App() {
     }, 15000);
     return () => window.clearInterval(interval);
   }, []);
+
+  const familyState = isCloudSynced ? cloudFamilyState : localFamilyState;
+  const { children, parents, activeChildId, activeParentId, tasks } =
+    familyState;
+
+  const activeChild =
+    children.find((c) => c.id === activeChildId) ?? children[0];
+  const activeParent =
+    parents.find((p) => p.id === activeParentId) ?? parents[0];
 
   const childTasks = tasks.filter((t) => t.childId === activeChild.id);
 
@@ -280,18 +400,36 @@ export default function App() {
 
   const activeTask = tasks.find((t) => t.id === selectedTaskId) ?? null;
 
+  function runCloudMutation(task: () => Promise<void>) {
+    task().catch((err) => {
+      setFatalError(err instanceof Error ? err : new Error(String(err)));
+    });
+  }
+
   function handleSelectChildProfile(childId: string) {
-    setFamilyState((prev) => ({ ...prev, activeChildId: childId }));
+    if (uid) {
+      runCloudMutation(() => selectProfileInFirestore(uid, 'child', childId));
+      return;
+    }
+    setLocalFamilyState((prev) => ({ ...prev, activeChildId: childId }));
   }
 
   function handleSelectParentProfile(parentId: string) {
-    setFamilyState((prev) => ({ ...prev, activeParentId: parentId }));
+    if (uid) {
+      runCloudMutation(() => selectProfileInFirestore(uid, 'parent', parentId));
+      return;
+    }
+    setLocalFamilyState((prev) => ({ ...prev, activeParentId: parentId }));
   }
 
   function handleAddChild(name: string) {
     const trimmed = name.trim();
-    if (!trimmed) return;
-    setFamilyState((prev) => {
+    if (!trimmed || children.length >= MAX_CHILDREN) return;
+    if (uid) {
+      runCloudMutation(() => addChildInFirestore(uid, trimmed));
+      return;
+    }
+    setLocalFamilyState((prev) => {
       if (prev.children.length >= MAX_CHILDREN) return prev;
       const newChild: FamilyProfile = {
         id: `child-${Date.now()}`,
@@ -314,8 +452,12 @@ export default function App() {
 
   function handleAddParent(name: string) {
     const trimmed = name.trim();
-    if (!trimmed) return;
-    setFamilyState((prev) => {
+    if (!trimmed || parents.length >= MAX_PARENTS) return;
+    if (uid) {
+      runCloudMutation(() => addParentInFirestore(uid, trimmed));
+      return;
+    }
+    setLocalFamilyState((prev) => {
       if (prev.parents.length >= MAX_PARENTS) return prev;
       const newParent: FamilyProfile = {
         id: `parent-${Date.now()}`,
@@ -337,7 +479,13 @@ export default function App() {
   ) {
     const trimmed = newName.trim();
     if (!trimmed) return;
-    setFamilyState((prev) => {
+    if (uid) {
+      runCloudMutation(() =>
+        renameProfileInFirestore(uid, role, profileId, trimmed, tasks)
+      );
+      return;
+    }
+    setLocalFamilyState((prev) => {
       if (role === 'child') {
         return {
           ...prev,
@@ -359,7 +507,40 @@ export default function App() {
   }
 
   function handleRemoveProfile(role: UserRole, profileId: string) {
-    setFamilyState((prev) => {
+    if (uid) {
+      if (role === 'child') {
+        if (children.length <= 1) return;
+        const nextChildren = children.filter((c) => c.id !== profileId);
+        const nextActiveChildId =
+          activeChildId === profileId ? nextChildren[0].id : null;
+        runCloudMutation(() =>
+          removeProfileInFirestore(
+            uid,
+            'child',
+            profileId,
+            nextActiveChildId,
+            tasks
+          )
+        );
+      } else {
+        if (parents.length <= 1) return;
+        const nextParents = parents.filter((p) => p.id !== profileId);
+        const nextActiveParentId =
+          activeParentId === profileId ? nextParents[0].id : null;
+        runCloudMutation(() =>
+          removeProfileInFirestore(
+            uid,
+            'parent',
+            profileId,
+            nextActiveParentId,
+            tasks
+          )
+        );
+      }
+      return;
+    }
+
+    setLocalFamilyState((prev) => {
       if (role === 'child') {
         if (prev.children.length <= 1) return prev;
         const nextChildren = prev.children.filter((c) => c.id !== profileId);
@@ -402,7 +583,13 @@ export default function App() {
   function handleCompleteTask(taskId: string) {
     const timestamp = formatMalayTime(new Date());
     setPreviewedReminderIds((prev) => prev.filter((id) => id !== taskId));
-    setFamilyState((prev) => ({
+    if (uid) {
+      runCloudMutation(() =>
+        completeTaskInFirestore(uid, taskId, timestamp, activeChild.name)
+      );
+      return;
+    }
+    setLocalFamilyState((prev) => ({
       ...prev,
       tasks: prev.tasks.map((task) =>
         task.id === taskId && !task.completed
@@ -423,7 +610,15 @@ export default function App() {
   }
 
   function handleToggleAcknowledge(taskId: string, parentReply?: string) {
-    setFamilyState((prev) => ({
+    if (uid) {
+      const target = tasks.find((t) => t.id === taskId);
+      if (!target) return;
+      runCloudMutation(() =>
+        toggleAcknowledgeInFirestore(uid, target, activeParent.name, parentReply)
+      );
+      return;
+    }
+    setLocalFamilyState((prev) => ({
       ...prev,
       tasks: prev.tasks.map((task) => {
         if (task.id !== taskId) return task;
@@ -455,10 +650,39 @@ export default function App() {
     defaultPhotoUrl?: string,
     defaultNotePlaceholder?: string
   ) {
+    if (uid) {
+      const targetChildren =
+        targetChildId === 'all'
+          ? children
+          : children.filter((c) => c.id === targetChildId);
+
+      const eligibleChildren = targetChildren.filter(
+        (child) =>
+          tasks.filter((t) => t.childId === child.id).length <
+          MAX_TASKS_PER_CHILD
+      );
+
+      if (eligibleChildren.length === 0) return;
+
+      runCloudMutation(() =>
+        addTasksInFirestore(
+          uid,
+          eligibleChildren,
+          title,
+          scheduledTime,
+          reminderEnabled,
+          reminderOffsetMinutes,
+          defaultPhotoUrl,
+          defaultNotePlaceholder
+        )
+      );
+      return;
+    }
+
     const fallbackPreset = defaultPhotoUrl || PHOTO_PRESETS[2].url;
     const notePlaceholder =
       defaultNotePlaceholder || `Aktiviti "${title}" telah selesai dijalankan.`;
-    setFamilyState((prev) => {
+    setLocalFamilyState((prev) => {
       const targetChildren =
         targetChildId === 'all'
           ? prev.children
@@ -500,7 +724,21 @@ export default function App() {
     reminderEnabled: boolean,
     reminderOffsetMinutes: ReminderOffsetMinutes
   ) {
-    setFamilyState((prev) => ({
+    if (uid) {
+      runCloudMutation(() =>
+        updateTaskInFirestore(
+          uid,
+          taskId,
+          title,
+          scheduledTime,
+          reminderEnabled,
+          reminderOffsetMinutes
+        )
+      );
+      return;
+    }
+
+    setLocalFamilyState((prev) => ({
       ...prev,
       tasks: sortTasksByScheduledTime(
         prev.tasks.map((task) =>
@@ -523,7 +761,22 @@ export default function App() {
     reminderEnabled: boolean,
     reminderOffsetMinutes: ReminderOffsetMinutes
   ) {
-    setFamilyState((prev) => ({
+    if (uid) {
+      runCloudMutation(() =>
+        updateReminderInFirestore(
+          uid,
+          taskId,
+          reminderEnabled,
+          reminderOffsetMinutes
+        )
+      );
+      if (reminderEnabled) {
+        setDismissedReminderIds((prev) => prev.filter((id) => id !== taskId));
+      }
+      return;
+    }
+
+    setLocalFamilyState((prev) => ({
       ...prev,
       tasks: prev.tasks.map((task) =>
         task.id === taskId
@@ -537,7 +790,16 @@ export default function App() {
   }
 
   function handleDeleteTask(taskId: string) {
-    setFamilyState((prev) => ({
+    if (uid) {
+      runCloudMutation(() => deleteTaskInFirestore(uid, taskId));
+      setPreviewedReminderIds((prev) => prev.filter((id) => id !== taskId));
+      if (selectedTaskId === taskId) {
+        setSelectedTaskId(null);
+      }
+      return;
+    }
+
+    setLocalFamilyState((prev) => ({
       ...prev,
       tasks: prev.tasks.filter((task) => task.id !== taskId),
     }));
@@ -586,15 +848,23 @@ export default function App() {
   }
 
   function handleResetDemo() {
-    setFamilyState({
+    setDismissedReminderIds([]);
+    setPreviewedReminderIds([]);
+
+    if (uid) {
+      runCloudMutation(() =>
+        resetDemoInFirestore(uid, [...children, ...parents], tasks)
+      );
+      return;
+    }
+
+    setLocalFamilyState({
       children: INITIAL_CHILDREN,
       parents: INITIAL_PARENTS,
       activeChildId: INITIAL_CHILDREN[0].id,
       activeParentId: INITIAL_PARENTS[0].id,
       tasks: sortTasksByScheduledTime(INITIAL_DAILY_TASKS),
     });
-    setDismissedReminderIds([]);
-    setPreviewedReminderIds([]);
     try {
       window.localStorage.removeItem(STATE_STORAGE_KEY);
       window.localStorage.removeItem(LEGACY_TASKS_KEY);
@@ -602,6 +872,29 @@ export default function App() {
     } catch {
       // Ignore storage errors
     }
+  }
+
+  if (!authReady || (isCloudSynced && cloudLoading)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-surface text-on-surface px-5">
+        <p className="text-sm font-medium text-on-surface-variant">
+          Memuatkan SemakHarian...
+        </p>
+      </div>
+    );
+  }
+
+  if (!user && !useLocalMode) {
+    return (
+      <AuthGateScreen
+        authLoading={authLoading}
+        authError={authError}
+        onSignInGoogle={() => {
+          void signInWithGoogle();
+        }}
+        onContinueLocal={() => setUseLocalMode(true)}
+      />
+    );
   }
 
   if (screen === 'child-checklist') {
@@ -671,6 +964,18 @@ export default function App() {
       onRemoveProfile={handleRemoveProfile}
       onSelectRole={handleSelectRole}
       onResetDemo={handleResetDemo}
+      userEmail={user?.email}
+      userDisplayName={user?.displayName}
+      isCloudSynced={isCloudSynced}
+      authLoading={authLoading}
+      onSignInGoogle={() => {
+        void signInWithGoogle();
+      }}
+      onSignOut={() => {
+        setUseLocalMode(false);
+        setScreen('mode-select');
+        void signOutUser();
+      }}
     />
   );
 }

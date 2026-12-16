@@ -1,0 +1,328 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default-deny everything unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'activeChildId',
+          'activeParentId',
+          'seededDemo',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'activeChildId',
+          'activeParentId',
+          'seededDemo',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && isValidId(data.activeChildId)
+        && isValidId(data.activeParentId)
+        && data.seededDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFamilyProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'role',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'role',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && data.role is string
+        && (data.role == 'child' || data.role == 'parent')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyTask(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'childId',
+          'childName',
+          'title',
+          'scheduledTime',
+          'completed',
+          'defaultPhotoUrl',
+          'defaultNotePlaceholder',
+          'acknowledgedByParent',
+          'reminderEnabled',
+          'reminderOffsetMinutes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'childId',
+          'childName',
+          'title',
+          'scheduledTime',
+          'completed',
+          'completedAt',
+          'completedByName',
+          'note',
+          'photoUrl',
+          'defaultPhotoUrl',
+          'defaultNotePlaceholder',
+          'acknowledgedByParent',
+          'acknowledgedByName',
+          'parentReply',
+          'reminderEnabled',
+          'reminderOffsetMinutes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.childId)
+        && data.childName is string
+        && data.childName.size() >= 1
+        && data.childName.size() <= 60
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.scheduledTime is string
+        && data.scheduledTime.size() >= 1
+        && data.scheduledTime.size() <= 40
+        && data.completed is bool
+        && (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() >= 1 && data.completedAt.size() <= 40))
+        && (!('completedByName' in data) || (data.completedByName is string && data.completedByName.size() >= 1 && data.completedByName.size() <= 60))
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+        && data.defaultPhotoUrl is string
+        && data.defaultPhotoUrl.size() >= 1
+        && data.defaultPhotoUrl.size() <= 500
+        && data.defaultNotePlaceholder is string
+        && data.defaultNotePlaceholder.size() >= 1
+        && data.defaultNotePlaceholder.size() <= 300
+        && data.acknowledgedByParent is bool
+        && (!('acknowledgedByName' in data) || (data.acknowledgedByName is string && data.acknowledgedByName.size() >= 1 && data.acknowledgedByName.size() <= 60))
+        && (!('parentReply' in data) || (data.parentReply is string && data.parentReply.size() <= 300))
+        && data.reminderEnabled is bool
+        && data.reminderOffsetMinutes is int
+        && (
+          data.reminderOffsetMinutes == 0
+          || data.reminderOffsetMinutes == 10
+          || data.reminderOffsetMinutes == 15
+          || data.reminderOffsetMinutes == 30
+        )
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Users Root Document (PII isolated, owner-only) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isVerified() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['activeChildId', 'activeParentId', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['activeChildId', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['activeParentId', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['seededDemo', 'activeChildId', 'activeParentId', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // --- Family Profiles Subcollection ---
+      match /profiles/{profileId} {
+        allow get: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isOwner(userId)
+          && isValidFamilyProfile(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isOwner(userId)
+          && isValidFamilyProfile(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().ownerId == existing().ownerId
+          && incoming().role == existing().role
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+
+        allow delete: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(profileId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+
+      // --- Daily Tasks Subcollection ---
+      match /tasks/{taskId} {
+        allow get: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isOwner(userId)
+          && isValidDailyTask(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/profiles/$(incoming().childId));
+
+        allow update: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isOwner(userId)
+          && isValidDailyTask(incoming(), userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().ownerId == existing().ownerId
+          && incoming().childId == existing().childId
+          && incoming().defaultPhotoUrl == existing().defaultPhotoUrl
+          && incoming().defaultNotePlaceholder == existing().defaultNotePlaceholder
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Child completes pending task (terminal completion lock)
+            (!existing().completed
+              && incoming().completed == true
+              && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'completedAt', 'completedByName', 'updatedAt']))
+            // Action 2: Parent edits task title, schedule, or reminder settings
+            || (!existing().completed
+              && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'scheduledTime', 'reminderEnabled', 'reminderOffsetMinutes', 'updatedAt']))
+            // Action 3: Parent toggles reminder settings
+            || (!existing().completed
+              && incoming().diff(existing()).affectedKeys().hasOnly(['reminderEnabled', 'reminderOffsetMinutes', 'updatedAt']))
+            // Action 4: Parent acknowledges or replies on completed task
+            || (existing().completed
+              && incoming().completed == true
+              && incoming().diff(existing()).affectedKeys().hasOnly(['acknowledgedByParent', 'acknowledgedByName', 'parentReply', 'updatedAt']))
+            // Action 5: Sync childName when child profile is renamed
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['childName', 'updatedAt']))
+          );
+
+        allow delete: if isSignedIn()
+          && isVerified()
+          && isValidId(userId)
+          && isValidId(taskId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+  }
+}

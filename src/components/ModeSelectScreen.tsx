@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Check, Pencil, Plus, RotateCcw, Smile, Users, X } from 'lucide-react';
+import { Check, LogIn, LogOut, Pencil, Plus, RotateCcw, Smile, Users, X } from 'lucide-react';
 import { TopBar } from './TopBar';
 import { DailyTask, FamilyProfile, UserRole } from '../types';
 import { MAX_CHILDREN, MAX_PARENTS } from '../data/initialTasks';
+import { MAX_PROFILE_NAME_LENGTH } from '../utils/firestoreValidation';
 
 interface ModeSelectScreenProps {
   childrenList: FamilyProfile[];
@@ -18,6 +19,12 @@ interface ModeSelectScreenProps {
   onRemoveProfile: (role: UserRole, profileId: string) => void;
   onSelectRole: (role: UserRole) => void;
   onResetDemo: () => void;
+  userEmail?: string | null;
+  userDisplayName?: string | null;
+  isCloudSynced: boolean;
+  authLoading?: boolean;
+  onSignInGoogle?: () => void;
+  onSignOut?: () => void;
 }
 
 function formatMalayDate(date: Date): string {
@@ -43,6 +50,12 @@ export function ModeSelectScreen({
   onRemoveProfile,
   onSelectRole,
   onResetDemo,
+  userEmail,
+  userDisplayName,
+  isCloudSynced,
+  authLoading = false,
+  onSignInGoogle,
+  onSignOut,
 }: ModeSelectScreenProps) {
   const [newChildName, setNewChildName] = useState('');
   const [newParentName, setNewParentName] = useState('');
@@ -161,6 +174,7 @@ export function ModeSelectScreen({
                             <input
                               type="text"
                               value={editingName}
+                              maxLength={MAX_PROFILE_NAME_LENGTH}
                               onChange={(e) => setEditingName(e.target.value)}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
@@ -235,6 +249,7 @@ export function ModeSelectScreen({
                       <input
                         type="text"
                         value={newChildName}
+                        maxLength={MAX_PROFILE_NAME_LENGTH}
                         onChange={(e) => setNewChildName(e.target.value)}
                         placeholder={`Tambah nama anak (${childrenList.length}/${MAX_CHILDREN})...`}
                         className="flex-1 min-w-0 h-10 px-3 rounded-lg bg-surface border border-outline-variant text-xs text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none"
@@ -313,6 +328,7 @@ export function ModeSelectScreen({
                             <input
                               type="text"
                               value={editingName}
+                              maxLength={MAX_PROFILE_NAME_LENGTH}
                               onChange={(e) => setEditingName(e.target.value)}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
@@ -389,6 +405,7 @@ export function ModeSelectScreen({
                       <input
                         type="text"
                         value={newParentName}
+                        maxLength={MAX_PROFILE_NAME_LENGTH}
                         onChange={(e) => setNewParentName(e.target.value)}
                         placeholder={`Tambah ibu/bapa (${parentsList.length}/${MAX_PARENTS})...`}
                         className="flex-1 min-w-0 h-10 px-3 rounded-lg bg-surface border border-outline-variant text-xs text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none"
@@ -422,9 +439,36 @@ export function ModeSelectScreen({
         </div>
 
         <footer className="pt-4 border-t border-outline-variant/50 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-on-surface-variant">
-            SemakHarian · Pantauan harian keluarga
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-xs text-on-surface-variant">
+              {isCloudSynced
+                ? `Akaun Google: ${userDisplayName || userEmail || 'Log Masuk'}`
+                : 'SemakHarian · Simpanan tempatan'}
+            </p>
+            {isCloudSynced && onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Log Keluar</span>
+              </button>
+            )}
+            {!isCloudSynced && onSignInGoogle && (
+              <button
+                type="button"
+                disabled={authLoading}
+                onClick={onSignInGoogle}
+                className="inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-lg bg-primary-fixed text-on-primary-fixed text-xs font-semibold hover:brightness-95 transition-all disabled:opacity-60"
+              >
+                <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  {authLoading ? 'Sedang log masuk...' : 'Log Masuk Google'}
+                </span>
+              </button>
+            )}
+          </div>
           <button
             type="button"
             onClick={onResetDemo}

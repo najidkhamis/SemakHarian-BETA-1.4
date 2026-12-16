@@ -1,0 +1,245 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private family account document storing Google account metadata, active child/parent profile selection, and demo seed state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the family owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the signed-in Google user.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the family owner (PII, owner-only).",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "activeChildId": {
+          "type": "string",
+          "description": "ID of the currently selected child profile.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activeParentId": {
+          "type": "string",
+          "description": "ID of the currently selected parent profile.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seededDemo": {
+          "type": "boolean",
+          "description": "Indicates whether initial family profiles and template tasks have been seeded."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account document was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "activeChildId",
+        "activeParentId",
+        "seededDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FamilyProfile": {
+      "title": "FamilyProfile",
+      "description": "A child or parent profile belonging to a family account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning family account.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Profile display name (e.g., Anak 1, Ibu, Ayah).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of the family member.",
+          "enum": ["child", "parent"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["ownerId", "name", "role", "createdAt", "updatedAt"]
+    },
+    "DailyTask": {
+      "title": "DailyTask",
+      "description": "A scheduled daily checklist activity assigned to a child profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning family account.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "childId": {
+          "type": "string",
+          "description": "ID of the child profile this task belongs to.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "childName": {
+          "type": "string",
+          "description": "Denormalized name of the child profile.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the daily activity.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "scheduledTime": {
+          "type": "string",
+          "description": "Scheduled time string in Malay format (e.g., 7:30 pagi).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the child has marked the activity as completed."
+        },
+        "completedAt": {
+          "type": "string",
+          "description": "Formatted time when the activity was marked completed.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "completedByName": {
+          "type": "string",
+          "description": "Name of the child who completed the activity.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note left for the activity.",
+          "maxLength": 300
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional photo evidence path or URL (never raw base64).",
+          "maxLength": 500
+        },
+        "defaultPhotoUrl": {
+          "type": "string",
+          "description": "Default photo path used for the activity.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "defaultNotePlaceholder": {
+          "type": "string",
+          "description": "Default status description for the activity.",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "acknowledgedByParent": {
+          "type": "boolean",
+          "description": "Whether a parent has acknowledged the completed activity."
+        },
+        "acknowledgedByName": {
+          "type": "string",
+          "description": "Name of the parent who acknowledged or replied.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "parentReply": {
+          "type": "string",
+          "description": "Encouraging reply message from parent to child.",
+          "maxLength": 300
+        },
+        "reminderEnabled": {
+          "type": "boolean",
+          "description": "Whether reminder notifications are enabled for this task."
+        },
+        "reminderOffsetMinutes": {
+          "type": "number",
+          "description": "Minutes before scheduledTime to trigger reminder.",
+          "enum": [0, 10, 15, 30]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the task was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the task was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "childId",
+        "childName",
+        "title",
+        "scheduledTime",
+        "completed",
+        "defaultPhotoUrl",
+        "defaultNotePlaceholder",
+        "acknowledgedByParent",
+        "reminderEnabled",
+        "reminderOffsetMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-only family account root document containing PII and active profile selection."
+    },
+    "/users/{userId}/profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/FamilyProfile" },
+      "description": "Subcollection of child and parent profiles belonging to the family."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/DailyTask" },
+      "description": "Subcollection of daily checklist tasks belonging to the family."
+    }
+  }
+}
