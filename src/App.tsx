@@ -21,6 +21,7 @@ import { ChildChecklistScreen } from './components/ChildChecklistScreen';
 import { ParentMonitorScreen } from './components/ParentMonitorScreen';
 import { ActivityDetailScreen } from './components/ActivityDetailScreen';
 import { AuthGateScreen } from './components/AuthGateScreen';
+import { ParentPasswordScreen } from './components/ParentPasswordScreen';
 import { useFirebaseAuth } from './components/FirebaseProvider';
 import {
   addChildInFirestore,
@@ -32,6 +33,7 @@ import {
   removeProfileInFirestore,
   renameProfileInFirestore,
   resetDemoInFirestore,
+  saveParentPasscodeHashInFirestore,
   selectProfileInFirestore,
   subscribeToFamilyData,
   toggleAcknowledgeInFirestore,
@@ -44,6 +46,7 @@ import {
   playAlarmPulse,
   unlockAlarmAudio,
 } from './utils/alarmSound';
+import { hashParentPassword, verifyParentPassword } from './utils/passcode';
 
 const STATE_STORAGE_KEY = 'semakharian_family_state_v2';
 const LEGACY_TASKS_KEY = 'semakharian_tasks_v1';
@@ -59,6 +62,7 @@ interface PersistedFamilyState {
   parents: FamilyProfile[];
   activeChildId: string;
   activeParentId: string;
+  parentPasscodeHash?: string;
   tasks: DailyTask[];
 }
 
@@ -136,7 +140,19 @@ function loadFamilyState(): PersistedFamilyState {
             )
           : sortTasksByScheduledTime(INITIAL_DAILY_TASKS);
 
-      return { children, parents, activeChildId, activeParentId, tasks };
+      const parentPasscodeHash =
+        typeof parsed.parentPasscodeHash === 'string'
+          ? parsed.parentPasscodeHash
+          : undefined;
+
+      return {
+        children,
+        parents,
+        activeChildId,
+        activeParentId,
+        parentPasscodeHash,
+        tasks,
+      };
     }
 
     const rawV1 = window.localStorage.getItem(LEGACY_TASKS_KEY);
@@ -200,6 +216,10 @@ export default function App() {
 
   const [screen, setScreen] = useState<ScreenView>('mode-select');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [parentUnlocked, setParentUnlocked] = useState(false);
+  const [pendingParentGate, setPendingParentGate] = useState<
+    'enter-parent' | 'reset-demo' | null
+  >(null);
   const [previewedReminderIds, setPreviewedReminderIds] = useState<string[]>([]);
   const [now, setNow] = useState<Date>(() => new Date());
   const [notificationStatus, setNotificationStatus] =
@@ -224,6 +244,8 @@ export default function App() {
 
     setCloudLoading(true);
     setUseLocalMode(false);
+    setParentUnlocked(false);
+    setPendingParentGate(null);
 
     ensureUserSeeded(user)
       .then(() => {
@@ -238,11 +260,16 @@ export default function App() {
         };
 
         unsubscribe = subscribeToFamilyData(user.uid, {
-          onUserSelection: (activeChildId, activeParentId) => {
+          onUserSelection: (
+            activeChildId,
+            activeParentId,
+            parentPasscodeHash
+          ) => {
             setCloudFamilyState((prev) => ({
               ...prev,
               activeChildId,
               activeParentId,
+              parentPasscodeHash,
             }));
           },
           onProfiles: (nextChildren, nextParents) => {
@@ -535,11 +562,23 @@ export default function App() {
 
   function handleSelectRole(role: UserRole) {
     setSelectedTaskId(null);
-    setScreen(role === 'child' ? 'child-checklist' : 'parent-monitor');
+    if (role === 'child') {
+      setParentUnlocked(false);
+      setPendingParentGate(null);
+      setScreen('child-checklist');
+      return;
+    }
+    if (parentUnlocked) {
+      setScreen('parent-monitor');
+      return;
+    }
+    setPendingParentGate('enter-parent');
   }
 
   function handleBackToModeSelect() {
     setSelectedTaskId(null);
+    setParentUnlocked(false);
+    setPendingParentGate(null);
     setScreen('mode-select');
   }
 
@@ -827,7 +866,7 @@ export default function App() {
     }
   }
 
-  function handleResetDemo() {
+  function executeResetDemo() {
     setPreviewedReminderIds([]);
 
     if (uid) {
@@ -837,19 +876,80 @@ export default function App() {
       return;
     }
 
-    setLocalFamilyState({
+    setLocalFamilyState((prev) => ({
       children: INITIAL_CHILDREN,
       parents: INITIAL_PARENTS,
       activeChildId: INITIAL_CHILDREN[0].id,
       activeParentId: INITIAL_PARENTS[0].id,
+      parentPasscodeHash: prev.parentPasscodeHash,
       tasks: sortTasksByScheduledTime(INITIAL_DAILY_TASKS),
-    });
-    try {
-      window.localStorage.removeItem(STATE_STORAGE_KEY);
-      window.localStorage.removeItem(LEGACY_TASKS_KEY);
-    } catch {
-      // Ignore storage errors
+    }));
+  }
+
+  function handleResetDemo() {
+    if (familyState.parentPasscodeHash && !parentUnlocked) {
+      setPendingParentGate('reset-demo');
+      return;
     }
+    executeResetDemo();
+  }
+
+  async function handleSetupParentPassword(password: string) {
+    const newHash = await hashParentPassword(password);
+    if (uid) {
+      await saveParentPasscodeHashInFirestore(uid, newHash);
+    } else {
+      setLocalFamilyState((prev) => ({
+        ...prev,
+        parentPasscodeHash: newHash,
+      }));
+    }
+    setParentUnlocked(true);
+    const gate = pendingParentGate;
+    setPendingParentGate(null);
+    if (gate === 'reset-demo') {
+      executeResetDemo();
+    } else {
+      setScreen('parent-monitor');
+    }
+  }
+
+  async function handleVerifyParentPassword(password: string): Promise<boolean> {
+    const storedHash = familyState.parentPasscodeHash;
+    if (!storedHash) return false;
+    const ok = await verifyParentPassword(password, storedHash);
+    if (!ok) return false;
+
+    const gate = pendingParentGate;
+    setPendingParentGate(null);
+    if (gate === 'reset-demo') {
+      executeResetDemo();
+    } else {
+      setParentUnlocked(true);
+      setScreen('parent-monitor');
+    }
+    return true;
+  }
+
+  async function handleChangeParentPassword(
+    currentPassword: string,
+    newPassword: string
+  ): Promise<boolean> {
+    const storedHash = familyState.parentPasscodeHash;
+    if (storedHash) {
+      const ok = await verifyParentPassword(currentPassword, storedHash);
+      if (!ok) return false;
+    }
+    const newHash = await hashParentPassword(newPassword);
+    if (uid) {
+      await saveParentPasscodeHashInFirestore(uid, newHash);
+    } else {
+      setLocalFamilyState((prev) => ({
+        ...prev,
+        parentPasscodeHash: newHash,
+      }));
+    }
+    return true;
   }
 
   if (!authReady || (isCloudSynced && cloudLoading)) {
@@ -871,6 +971,29 @@ export default function App() {
           void signInWithGoogle();
         }}
         onContinueLocal={() => setUseLocalMode(true)}
+      />
+    );
+  }
+
+  const needsParentGate =
+    pendingParentGate !== null ||
+    ((screen === 'parent-monitor' || screen === 'parent-detail') &&
+      !parentUnlocked);
+
+  if (needsParentGate) {
+    return (
+      <ParentPasswordScreen
+        mode={familyState.parentPasscodeHash ? 'unlock' : 'setup'}
+        purpose={pendingParentGate ?? 'enter-parent'}
+        parentName={activeParent.name}
+        onCancel={() => {
+          setPendingParentGate(null);
+          if (screen === 'parent-monitor' || screen === 'parent-detail') {
+            setScreen('mode-select');
+          }
+        }}
+        onSetupPassword={handleSetupParentPassword}
+        onVerifyPassword={handleVerifyParentPassword}
       />
     );
   }
@@ -910,6 +1033,7 @@ export default function App() {
         onAddTask={handleAddTask}
         onUpdateTask={handleUpdateTask}
         onDeleteTask={handleDeleteTask}
+        onChangeParentPassword={handleChangeParentPassword}
       />
     );
   }
@@ -944,11 +1068,14 @@ export default function App() {
       userEmail={user?.email}
       userDisplayName={user?.displayName}
       isCloudSynced={isCloudSynced}
+      hasParentPassword={Boolean(familyState.parentPasscodeHash)}
       authLoading={authLoading}
       onSignInGoogle={() => {
         void signInWithGoogle();
       }}
       onSignOut={() => {
+        setParentUnlocked(false);
+        setPendingParentGate(null);
         setUseLocalMode(false);
         setScreen('mode-select');
         void signOutUser();

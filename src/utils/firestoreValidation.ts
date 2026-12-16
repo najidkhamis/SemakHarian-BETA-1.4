@@ -9,6 +9,8 @@ export const ID_PATTERN = new RegExp(userProps.uid.pattern);
 export const MAX_ID_LENGTH = userProps.uid.maxLength;
 export const MAX_DISPLAY_NAME_LENGTH = userProps.displayName.maxLength;
 export const MAX_EMAIL_LENGTH = userProps.email.maxLength;
+export const MAX_PARENT_PASSCODE_HASH_LENGTH =
+  userProps.parentPasscodeHash.maxLength;
 export const MAX_PROFILE_NAME_LENGTH = profileProps.name.maxLength;
 export const MAX_TASK_TITLE_LENGTH = taskProps.title.maxLength;
 export const MAX_SCHEDULED_TIME_LENGTH = taskProps.scheduledTime.maxLength;

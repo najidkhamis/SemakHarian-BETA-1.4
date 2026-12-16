@@ -5,6 +5,7 @@ import {
   BellRing,
   Check,
   CheckCircle2,
+  KeyRound,
   Pencil,
   Plus,
   Trash2,
@@ -24,6 +25,10 @@ import {
   MAX_SCHEDULED_TIME_LENGTH,
   MAX_TASK_TITLE_LENGTH,
 } from '../utils/firestoreValidation';
+import {
+  MAX_PARENT_PASSWORD_LENGTH,
+  MIN_PARENT_PASSWORD_LENGTH,
+} from '../utils/passcode';
 import { NotificationStatus } from '../App';
 
 interface ParentMonitorScreenProps {
@@ -61,6 +66,10 @@ interface ParentMonitorScreenProps {
     reminderOffsetMinutes: ReminderOffsetMinutes
   ) => void;
   onDeleteTask: (taskId: string) => void;
+  onChangeParentPassword: (
+    currentPassword: string,
+    newPassword: string
+  ) => Promise<boolean>;
 }
 
 type FilterOption = 'all' | 'completed' | 'pending';
@@ -89,10 +98,20 @@ export function ParentMonitorScreen({
   onAddTask,
   onUpdateTask,
   onDeleteTask,
+  onChangeParentPassword,
 }: ParentMonitorScreenProps) {
   const [filter, setFilter] = useState<FilterOption>('all');
   const [childFilter, setChildFilter] = useState<string>('all');
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newParentPassword, setNewParentPassword] = useState('');
+  const [confirmParentPassword, setConfirmParentPassword] = useState('');
+  const [passwordStatusMsg, setPasswordStatusMsg] = useState<{
+    type: 'error' | 'success';
+    text: string;
+  } | null>(null);
+  const [savingPassword, setSavingPassword] = useState(false);
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState('');
   const [newTime, setNewTime] = useState('4:30 petang');
@@ -225,6 +244,53 @@ export function ParentMonitorScreen({
     setEditingTaskId(null);
   }
 
+  async function handleSubmitPasswordChange(e: React.FormEvent) {
+    e.preventDefault();
+    setPasswordStatusMsg(null);
+    if (newParentPassword.length < MIN_PARENT_PASSWORD_LENGTH) {
+      setPasswordStatusMsg({
+        type: 'error',
+        text: `Kata laluan baharu mestilah sekurang-kurangnya ${MIN_PARENT_PASSWORD_LENGTH} aksara.`,
+      });
+      return;
+    }
+    if (newParentPassword !== confirmParentPassword) {
+      setPasswordStatusMsg({
+        type: 'error',
+        text: 'Pengesahan kata laluan baharu tidak sepadan.',
+      });
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const ok = await onChangeParentPassword(
+        currentPassword,
+        newParentPassword
+      );
+      if (!ok) {
+        setPasswordStatusMsg({
+          type: 'error',
+          text: 'Kata laluan semasa tidak sah.',
+        });
+        return;
+      }
+      setCurrentPassword('');
+      setNewParentPassword('');
+      setConfirmParentPassword('');
+      setPasswordStatusMsg({
+        type: 'success',
+        text: 'Kata laluan ibu/bapa telah dikemas kini.',
+      });
+    } catch {
+      setPasswordStatusMsg({
+        type: 'error',
+        text: 'Gagal menukar kata laluan. Sila cuba lagi.',
+      });
+    } finally {
+      setSavingPassword(false);
+    }
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-background text-on-background">
       <TopBar
@@ -314,6 +380,18 @@ export function ParentMonitorScreen({
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowPasswordForm((prev) => !prev);
+                setPasswordStatusMsg(null);
+              }}
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-low border border-outline-variant text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors whitespace-nowrap"
+            >
+              <KeyRound className="w-4 h-4 text-primary" aria-hidden="true" />
+              <span>Kata Laluan</span>
+            </button>
 
             <button
               type="button"
@@ -640,6 +718,105 @@ export function ParentMonitorScreen({
           </section>
 
           <aside className="lg:col-span-5 flex flex-col gap-4">
+            {showPasswordForm && (
+              <form
+                onSubmit={handleSubmitPasswordChange}
+                className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col gap-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-display text-base font-semibold text-on-surface">
+                    Tukar Kata Laluan Ibu/Bapa
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowPasswordForm(false)}
+                    aria-label="Tutup borang kata laluan"
+                    className="w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-low"
+                  >
+                    <X className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="current-parent-password"
+                    className="text-xs font-medium text-on-surface"
+                  >
+                    Kata laluan semasa
+                  </label>
+                  <input
+                    id="current-parent-password"
+                    type="password"
+                    required
+                    maxLength={MAX_PARENT_PASSWORD_LENGTH}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="w-full h-11 px-3 rounded-lg bg-surface border border-outline-variant text-sm text-on-surface focus:border-primary focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="new-parent-password"
+                    className="text-xs font-medium text-on-surface"
+                  >
+                    Kata laluan baharu
+                  </label>
+                  <input
+                    id="new-parent-password"
+                    type="password"
+                    required
+                    minLength={MIN_PARENT_PASSWORD_LENGTH}
+                    maxLength={MAX_PARENT_PASSWORD_LENGTH}
+                    value={newParentPassword}
+                    onChange={(e) => setNewParentPassword(e.target.value)}
+                    placeholder={`Minimum ${MIN_PARENT_PASSWORD_LENGTH} aksara`}
+                    className="w-full h-11 px-3 rounded-lg bg-surface border border-outline-variant text-sm text-on-surface focus:border-primary focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="confirm-parent-password"
+                    className="text-xs font-medium text-on-surface"
+                  >
+                    Sahkan kata laluan baharu
+                  </label>
+                  <input
+                    id="confirm-parent-password"
+                    type="password"
+                    required
+                    minLength={MIN_PARENT_PASSWORD_LENGTH}
+                    maxLength={MAX_PARENT_PASSWORD_LENGTH}
+                    value={confirmParentPassword}
+                    onChange={(e) => setConfirmParentPassword(e.target.value)}
+                    className="w-full h-11 px-3 rounded-lg bg-surface border border-outline-variant text-sm text-on-surface focus:border-primary focus:outline-none"
+                  />
+                </div>
+
+                {passwordStatusMsg && (
+                  <p
+                    role="status"
+                    className={`text-xs font-medium rounded-lg px-3 py-2 ${
+                      passwordStatusMsg.type === 'error'
+                        ? 'text-error bg-error-container/50'
+                        : 'text-secondary bg-secondary-container/40'
+                    }`}
+                  >
+                    {passwordStatusMsg.text}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={savingPassword}
+                  className="w-full min-h-[44px] mt-1 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary-container disabled:opacity-60 transition-colors"
+                >
+                  {savingPassword ? 'Menyimpan...' : 'Simpan Kata Laluan'}
+                </button>
+              </form>
+            )}
+
             {showAddForm && (
               <form
                 onSubmit={handleCreateTask}

@@ -43,6 +43,12 @@
           "type": "boolean",
           "description": "Indicates whether initial family profiles and template tasks have been seeded."
         },
+        "parentPasscodeHash": {
+          "type": "string",
+          "description": "Salted PBKDF2-SHA256 hash of the parent mode password.",
+          "minLength": 1,
+          "maxLength": 200
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

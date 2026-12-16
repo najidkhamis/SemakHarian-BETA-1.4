@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, LogIn, LogOut, Pencil, Plus, RotateCcw, Smile, Users, X } from 'lucide-react';
+import { Check, Lock, LogIn, LogOut, Pencil, Plus, RotateCcw, Smile, Users, X } from 'lucide-react';
 import { TopBar } from './TopBar';
 import { DailyTask, FamilyProfile, UserRole } from '../types';
 import { MAX_CHILDREN, MAX_PARENTS } from '../data/initialTasks';
@@ -22,6 +22,7 @@ interface ModeSelectScreenProps {
   userEmail?: string | null;
   userDisplayName?: string | null;
   isCloudSynced: boolean;
+  hasParentPassword: boolean;
   authLoading?: boolean;
   onSignInGoogle?: () => void;
   onSignOut?: () => void;
@@ -53,6 +54,7 @@ export function ModeSelectScreen({
   userEmail,
   userDisplayName,
   isCloudSynced,
+  hasParentPassword,
   authLoading = false,
   onSignInGoogle,
   onSignOut,
@@ -427,13 +429,21 @@ export function ModeSelectScreen({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onSelectRole('parent')}
-                className="w-full min-h-[52px] px-4 rounded-xl bg-primary text-on-primary font-semibold text-base flex items-center justify-center gap-2 hover:bg-primary-container active:scale-[0.98] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <span>Masuk sebagai {selectedParent.name}</span>
-              </button>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => onSelectRole('parent')}
+                  className="w-full min-h-[52px] px-4 rounded-xl bg-primary text-on-primary font-semibold text-base flex items-center justify-center gap-2 hover:bg-primary-container active:scale-[0.98] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <Lock className="w-4 h-4" aria-hidden="true" />
+                  <span>Masuk sebagai {selectedParent.name}</span>
+                </button>
+                <p className="text-[11px] text-center text-on-surface-variant">
+                  {hasParentPassword
+                    ? 'Dilindungi kata laluan ibu/bapa'
+                    : 'Anda akan diminta menetapkan kata laluan ibu/bapa'}
+                </p>
+              </div>
             </article>
           </section>
         </div>

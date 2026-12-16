@@ -33,6 +33,7 @@ import {
   MAX_EMAIL_LENGTH,
   MAX_NOTE_LENGTH,
   MAX_NOTE_PLACEHOLDER_LENGTH,
+  MAX_PARENT_PASSCODE_HASH_LENGTH,
   MAX_PHOTO_URL_LENGTH,
   MAX_PROFILE_NAME_LENGTH,
   MAX_REPLY_LENGTH,
@@ -170,7 +171,11 @@ export async function ensureUserSeeded(user: User): Promise<void> {
 }
 
 export interface FamilySnapshotCallbacks {
-  onUserSelection: (activeChildId: string, activeParentId: string) => void;
+  onUserSelection: (
+    activeChildId: string,
+    activeParentId: string,
+    parentPasscodeHash?: string
+  ) => void;
   onProfiles: (children: FamilyProfile[], parents: FamilyProfile[]) => void;
   onTasks: (tasks: DailyTask[]) => void;
   onError: (error: Error) => void;
@@ -197,7 +202,15 @@ export function subscribeToFamilyData(
         typeof data.activeParentId === 'string'
           ? data.activeParentId
           : INITIAL_PARENTS[0].id;
-      callbacks.onUserSelection(activeChildId, activeParentId);
+      const parentPasscodeHash =
+        typeof data.parentPasscodeHash === 'string'
+          ? data.parentPasscodeHash
+          : undefined;
+      callbacks.onUserSelection(
+        activeChildId,
+        activeParentId,
+        parentPasscodeHash
+      );
     },
     (error) => {
       try {
@@ -329,6 +342,26 @@ export function subscribeToFamilyData(
     unsubProfiles();
     unsubTasks();
   };
+}
+
+export async function saveParentPasscodeHashInFirestore(
+  uid: string,
+  passcodeHash: string
+): Promise<void> {
+  const cleanHash = sanitizeString(
+    passcodeHash,
+    MAX_PARENT_PASSCODE_HASH_LENGTH
+  );
+  if (!cleanHash) return;
+  const path = `users/${uid}`;
+  try {
+    await updateDoc(doc(db, 'users', uid), {
+      parentPasscodeHash: cleanHash,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
 }
 
 export async function selectProfileInFirestore(

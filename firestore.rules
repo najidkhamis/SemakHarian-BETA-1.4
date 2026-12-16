@@ -54,6 +54,7 @@ service cloud.firestore {
           'activeChildId',
           'activeParentId',
           'seededDemo',
+          'parentPasscodeHash',
           'createdAt',
           'updatedAt'
         ])
@@ -70,6 +71,7 @@ service cloud.firestore {
         && isValidId(data.activeChildId)
         && isValidId(data.activeParentId)
         && data.seededDemo is bool
+        && (!('parentPasscodeHash' in data) || (data.parentPasscodeHash is string && data.parentPasscodeHash.size() >= 1 && data.parentPasscodeHash.size() <= 200))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -205,6 +207,7 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly(['activeChildId', 'activeParentId', 'updatedAt'])
           || incoming().diff(existing()).affectedKeys().hasOnly(['activeChildId', 'updatedAt'])
           || incoming().diff(existing()).affectedKeys().hasOnly(['activeParentId', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['parentPasscodeHash', 'updatedAt'])
           || incoming().diff(existing()).affectedKeys().hasOnly(['seededDemo', 'activeChildId', 'activeParentId', 'updatedAt'])
         );
 
