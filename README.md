@@ -12,23 +12,22 @@
 
 Klik pautan di bawah untuk terus membuka dan mencuba aplikasi ini melalui telefon atau komputer:
 
-- **Akses SemakHarian:** https://ais-pre-cuyrq7sqxj7ph6lsaenrd3-972406894199.asia-northeast1.run.app
+- **Akses SemakHarian:** https://ais-pre-pg6cvbot6h7wm5ieo5znpf-972406894199.asia-northeast1.run.app
 
 ---
 
 ## How to Use (Cara Guna)
 
-1. **Buka Aplikasi:** Layari [pautan SemakHarian](https://ais-pre-cuyrq7sqxj7ph6lsaenrd3-972406894199.asia-northeast1.run.app).
+1. **Buka Aplikasi & Log Masuk:** Layari [pautan SemakHarian](https://ais-pre-pg6cvbot6h7wm5ieo5znpf-972406894199.asia-northeast1.run.app), kemudian tekan **Log Masuk dengan Google** untuk menyegerakkan data keluarga merentas peranti melalui Firebase (atau pilih **Teruskan dengan Simpanan Tempatan**).
 2. **Pilih Mod Anak (`Anak`):**
-   - Lihat senarai tugasan harian mengikut turutan waktu dan kemajuan harian.
-   - Tekan **Daftar Masuk** pada aktiviti yang ingin disahkan.
-   - Muat naik gambar (atau pilih gambar contoh), tulis catatan ringkas / pilih ayat pantas, kemudian tekan **Hantar Daftar Masuk**.
+   - Pilih profil anak dan lihat senarai tugasan harian mengikut turutan waktu serta kemajuan harian.
+   - Tekan **Buat Sekarang!** pada aktiviti atau peringatan yang telah disiapkan untuk menandakannya sebagai **Selesai**.
 3. **Tukar ke Mod Ibu Bapa (`Ibu Bapa`):**
-   - Tekan **Tukar Mod** di bahagian atas kanan dan pilih **Masuk sebagai Ibu Bapa**.
-   - Pantau garis masa harian atau tapis antara *Semua*, *Selesai*, dan *Belum*.
+   - Tekan **Tukar Mod** di bahagian atas kanan dan pilih profil ibu/bapa pada kad **Ibu Bapa**.
+   - Pantau garis masa harian, tapis mengikut anak atau status (*Semua*, *Selesai*, *Belum*), dan aktifkan notifikasi peringatan.
    - Tekan **Lihat Penuh** pada tugasan yang selesai untuk membesarkan gambar bukti, menanda **Sudah Dilihat**, atau menghantar mesej kata semangat kepada anak.
-   - Gunakan butang **Tambah Aktiviti** (atau ikon sunting/padam) untuk mengurus senarai tugasan—semua tugasan akan disusun automatik mengikut waktu.
-4. **Tetapkan Semula Contoh:** Semua perubahan disimpan secara automatik dalam pelayar web anda. Jika mahu kembali ke data contoh asal, klik **Tetapkan semula contoh** di bahagian bawah skrin Pilih Mod.
+   - Gunakan butang **Tambah Aktiviti** (atau ikon loceng/sunting/padam) untuk mengurus senarai tugasan dan waktu peringatan—semua tugasan akan disusun automatik mengikut waktu.
+4. **Tetapkan Semula Contoh:** Perubahan disimpan secara automatik ke Cloud Firestore (atau pelayar web bagi mod tempatan). Jika mahu kembali ke data contoh asal, klik **Tetapkan semula contoh** di bahagian bawah skrin Pilih Mod.
 
 ---
 
