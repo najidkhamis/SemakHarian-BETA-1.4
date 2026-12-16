@@ -165,11 +165,11 @@ export function ActivityDetailScreen({
                   <>
                     <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                     <span>
-                      Sudah Dilihat ({task.acknowledgedByName || activeParent.name})
+                      Approved ({task.acknowledgedByName || activeParent.name})
                     </span>
                   </>
                 ) : (
-                  <span>Tanda Sudah Dilihat ({activeParent.name})</span>
+                  <span>Approve ({activeParent.name})</span>
                 )}
               </button>
 

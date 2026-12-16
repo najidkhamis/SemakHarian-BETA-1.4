@@ -35,7 +35,7 @@ interface ParentMonitorScreenProps {
   dueReminderTasks: DailyTask[];
   notificationStatus: NotificationStatus;
   onRequestNotifications: () => void;
-  onDismissReminder: (taskId: string) => void;
+  onApproveTask: (taskId: string) => void;
   onPreviewReminder: (taskId: string) => void;
   onUpdateReminder: (
     taskId: string,
@@ -81,7 +81,7 @@ export function ParentMonitorScreen({
   dueReminderTasks,
   notificationStatus,
   onRequestNotifications,
-  onDismissReminder,
+  onApproveTask,
   onPreviewReminder,
   onUpdateReminder,
   onBackToModeSelect,
@@ -119,7 +119,9 @@ export function ParentMonitorScreen({
 
   const completedTasks = scopedTasks.filter((t) => t.completed);
   const pendingTasks = scopedTasks.filter((t) => !t.completed);
-  const activeReminderTasks = pendingTasks.filter((t) => t.reminderEnabled);
+  const activeReminderTasks = scopedTasks.filter(
+    (t) => !(t.completed && t.acknowledgedByParent) && t.reminderEnabled
+  );
   const acknowledgedCount = completedTasks.filter(
     (t) => t.acknowledgedByParent
   ).length;
@@ -358,9 +360,11 @@ export function ParentMonitorScreen({
         )}
 
         <ReminderBanner
+          mode="parent"
           tasks={dueReminderTasks}
           showChildName={childrenList.length > 1}
-          onDismiss={onDismissReminder}
+          onApproveTask={onApproveTask}
+          onOpenDetail={onOpenDetail}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -408,12 +412,17 @@ export function ParentMonitorScreen({
                                 <p className="text-xs text-on-surface-variant mt-0.5 tabular-nums">
                                   Dihantar oleh {senderName} ·{' '}
                                   {task.completedAt || task.scheduledTime}
-                                  {task.acknowledgedByParent && (
+                                  {task.acknowledgedByParent ? (
                                     <span>
                                       {' '}
-                                      · Dilihat{' '}
+                                      · Approved{' '}
                                       {task.acknowledgedByName ||
                                         activeParent.name}
+                                    </span>
+                                  ) : (
+                                    <span className="text-tertiary font-medium">
+                                      {' '}
+                                      · Menunggu Approve
                                     </span>
                                   )}
                                 </p>
@@ -442,7 +451,17 @@ export function ParentMonitorScreen({
                                     {task.parentReply}"
                                   </p>
                                 )}
-                                <div className="mt-2">
+                                <div className="mt-2 flex flex-wrap items-center gap-3">
+                                  {!task.acknowledgedByParent && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onApproveTask(task.id)}
+                                      className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary text-on-secondary text-xs font-semibold hover:brightness-95 active:scale-95 transition-all"
+                                    >
+                                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                      <span>Approve</span>
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => onOpenDetail(task.id)}

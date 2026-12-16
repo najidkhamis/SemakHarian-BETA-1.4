@@ -71,7 +71,9 @@ export function getReminderTimeLabel(
 }
 
 export function isTaskReminderDue(task: DailyTask, now: Date): boolean {
-  if (task.completed || !task.reminderEnabled) return false;
+  if ((task.completed && task.acknowledgedByParent) || !task.reminderEnabled) {
+    return false;
+  }
   const triggerMinutes = getReminderTriggerMinutes(
     task.scheduledTime,
     task.reminderOffsetMinutes ?? 10

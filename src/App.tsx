@@ -39,10 +39,14 @@ import {
   updateTaskInFirestore,
 } from './services/familyFirestore';
 import { isTaskReminderDue, sortTasksByScheduledTime } from './utils/time';
+import {
+  attachAudioUnlockListeners,
+  playAlarmPulse,
+  unlockAlarmAudio,
+} from './utils/alarmSound';
 
 const STATE_STORAGE_KEY = 'semakharian_family_state_v2';
 const LEGACY_TASKS_KEY = 'semakharian_tasks_v1';
-const DISMISSED_STORAGE_KEY = 'semakharian_dismissed_reminders_v1';
 
 export type NotificationStatus =
   | 'unsupported'
@@ -69,11 +73,6 @@ function formatMalayTime(date: Date): string {
     period = 'malam';
   }
   return `${displayHour}:${minutes} ${period}`;
-}
-
-function getTodayKey(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 }
 
 function normalizeTask(
@@ -168,50 +167,11 @@ function loadFamilyState(): PersistedFamilyState {
   };
 }
 
-function loadDismissedToday(): string[] {
-  try {
-    const raw = window.localStorage.getItem(DISMISSED_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (parsed && parsed.date === getTodayKey() && Array.isArray(parsed.ids)) {
-      return parsed.ids;
-    }
-  } catch {
-    // Ignore storage errors
-  }
-  return [];
-}
-
 function getInitialNotificationStatus(): NotificationStatus {
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return 'unsupported';
   }
   return Notification.permission;
-}
-
-function playGentleChime() {
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(587.33, now);
-    osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.36);
-  } catch {
-    // Ignore audio context restrictions gracefully
-  }
 }
 
 export default function App() {
@@ -240,8 +200,6 @@ export default function App() {
 
   const [screen, setScreen] = useState<ScreenView>('mode-select');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const [dismissedReminderIds, setDismissedReminderIds] =
-    useState<string[]>(loadDismissedToday);
   const [previewedReminderIds, setPreviewedReminderIds] = useState<string[]>([]);
   const [now, setNow] = useState<Date>(() => new Date());
   const [notificationStatus, setNotificationStatus] =
@@ -341,15 +299,8 @@ export default function App() {
   }, [localFamilyState, isCloudSynced]);
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        DISMISSED_STORAGE_KEY,
-        JSON.stringify({ date: getTodayKey(), ids: dismissedReminderIds })
-      );
-    } catch {
-      // Ignore storage quota errors gracefully
-    }
-  }, [dismissedReminderIds]);
+    return attachAudioUnlockListeners();
+  }, []);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -369,19 +320,31 @@ export default function App() {
 
   const childTasks = tasks.filter((t) => t.childId === activeChild.id);
 
+  // Reminder alarm remains active until BOTH child completes AND parent approves
   const dueChildReminderTasks = childTasks.filter((task) => {
-    if (task.completed) return false;
+    if (task.completed && task.acknowledgedByParent) return false;
     if (previewedReminderIds.includes(task.id)) return true;
-    if (dismissedReminderIds.includes(task.id)) return false;
     return isTaskReminderDue(task, now);
   });
 
   const dueParentReminderTasks = tasks.filter((task) => {
-    if (task.completed) return false;
+    if (task.completed && task.acknowledgedByParent) return false;
     if (previewedReminderIds.includes(task.id)) return true;
-    if (dismissedReminderIds.includes(task.id)) return false;
     return isTaskReminderDue(task, now);
   });
+
+  const inApp = authReady && (isCloudSynced || useLocalMode);
+  const hasActiveAlarm =
+    inApp && !cloudLoading && dueParentReminderTasks.length > 0;
+
+  useEffect(() => {
+    if (!hasActiveAlarm) return;
+    playAlarmPulse();
+    const alarmInterval = window.setInterval(() => {
+      playAlarmPulse();
+    }, 2600);
+    return () => window.clearInterval(alarmInterval);
+  }, [hasActiveAlarm]);
 
   useEffect(() => {
     if (notificationStatus !== 'granted') return;
@@ -581,8 +544,8 @@ export default function App() {
   }
 
   function handleCompleteTask(taskId: string) {
+    unlockAlarmAudio();
     const timestamp = formatMalayTime(new Date());
-    setPreviewedReminderIds((prev) => prev.filter((id) => id !== taskId));
     if (uid) {
       runCloudMutation(() =>
         completeTaskInFirestore(uid, taskId, timestamp, activeChild.name)
@@ -609,9 +572,39 @@ export default function App() {
     setScreen('parent-detail');
   }
 
-  function handleToggleAcknowledge(taskId: string, parentReply?: string) {
+  function handleApproveTask(taskId: string) {
+    const target = tasks.find((t) => t.id === taskId);
+    if (!target || !target.completed || target.acknowledgedByParent) return;
+    setPreviewedReminderIds((prev) => prev.filter((id) => id !== taskId));
     if (uid) {
-      const target = tasks.find((t) => t.id === taskId);
+      runCloudMutation(() =>
+        toggleAcknowledgeInFirestore(uid, target, activeParent.name)
+      );
+      return;
+    }
+    setLocalFamilyState((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((task) =>
+        task.id === taskId
+          ? {
+              ...task,
+              acknowledgedByParent: true,
+              acknowledgedByName: activeParent.name,
+            }
+          : task
+      ),
+    }));
+  }
+
+  function handleToggleAcknowledge(taskId: string, parentReply?: string) {
+    const target = tasks.find((t) => t.id === taskId);
+    const willBeApproved =
+      typeof parentReply === 'string' || Boolean(target && !target.acknowledgedByParent);
+    if (willBeApproved) {
+      setPreviewedReminderIds((prev) => prev.filter((id) => id !== taskId));
+    }
+
+    if (uid) {
       if (!target) return;
       runCloudMutation(() =>
         toggleAcknowledgeInFirestore(uid, target, activeParent.name, parentReply)
@@ -770,9 +763,6 @@ export default function App() {
           reminderOffsetMinutes
         )
       );
-      if (reminderEnabled) {
-        setDismissedReminderIds((prev) => prev.filter((id) => id !== taskId));
-      }
       return;
     }
 
@@ -784,9 +774,6 @@ export default function App() {
           : task
       ),
     }));
-    if (reminderEnabled) {
-      setDismissedReminderIds((prev) => prev.filter((id) => id !== taskId));
-    }
   }
 
   function handleDeleteTask(taskId: string) {
@@ -809,23 +796,16 @@ export default function App() {
     }
   }
 
-  function handleDismissReminder(taskId: string) {
-    setPreviewedReminderIds((prev) => prev.filter((id) => id !== taskId));
-    setDismissedReminderIds((prev) =>
-      prev.includes(taskId) ? prev : [...prev, taskId]
-    );
-  }
-
   function handlePreviewReminder(taskId: string) {
-    playGentleChime();
-    setDismissedReminderIds((prev) => prev.filter((id) => id !== taskId));
+    unlockAlarmAudio();
+    playAlarmPulse();
     setPreviewedReminderIds((prev) =>
       prev.includes(taskId) ? prev : [...prev, taskId]
     );
     const task = tasks.find((t) => t.id === taskId);
     if (task && notificationStatus === 'granted') {
       try {
-        new Notification('SemakHarian · Peringatan Aktiviti', {
+        new Notification('SemakHarian · Penggera Peringatan', {
           body: `${task.childName}: ${task.title} (${task.scheduledTime})`,
         });
       } catch {
@@ -848,7 +828,6 @@ export default function App() {
   }
 
   function handleResetDemo() {
-    setDismissedReminderIds([]);
     setPreviewedReminderIds([]);
 
     if (uid) {
@@ -868,7 +847,6 @@ export default function App() {
     try {
       window.localStorage.removeItem(STATE_STORAGE_KEY);
       window.localStorage.removeItem(LEGACY_TASKS_KEY);
-      window.localStorage.removeItem(DISMISSED_STORAGE_KEY);
     } catch {
       // Ignore storage errors
     }
@@ -907,7 +885,6 @@ export default function App() {
         dueReminderTasks={dueChildReminderTasks}
         notificationStatus={notificationStatus}
         onRequestNotifications={handleRequestNotifications}
-        onDismissReminder={handleDismissReminder}
         onBackToModeSelect={handleBackToModeSelect}
         onCompleteTask={handleCompleteTask}
       />
@@ -925,7 +902,7 @@ export default function App() {
         dueReminderTasks={dueParentReminderTasks}
         notificationStatus={notificationStatus}
         onRequestNotifications={handleRequestNotifications}
-        onDismissReminder={handleDismissReminder}
+        onApproveTask={handleApproveTask}
         onPreviewReminder={handlePreviewReminder}
         onUpdateReminder={handleUpdateReminder}
         onBackToModeSelect={handleBackToModeSelect}

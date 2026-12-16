@@ -14,7 +14,6 @@ interface ChildChecklistScreenProps {
   dueReminderTasks: DailyTask[];
   notificationStatus: NotificationStatus;
   onRequestNotifications: () => void;
-  onDismissReminder: (taskId: string) => void;
   onBackToModeSelect: () => void;
   onCompleteTask: (taskId: string) => void;
 }
@@ -27,7 +26,6 @@ export function ChildChecklistScreen({
   dueReminderTasks,
   notificationStatus,
   onRequestNotifications,
-  onDismissReminder,
   onBackToModeSelect,
   onCompleteTask,
 }: ChildChecklistScreenProps) {
@@ -35,7 +33,7 @@ export function ChildChecklistScreen({
   const totalCount = tasks.length;
   const completedCount = tasks.filter((t) => t.completed).length;
   const activeReminderCount = tasks.filter(
-    (t) => !t.completed && t.reminderEnabled
+    (t) => !(t.completed && t.acknowledgedByParent) && t.reminderEnabled
   ).length;
   const progressPercent = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
   const nextPendingId = tasks.find((t) => !t.completed)?.id;
@@ -131,8 +129,8 @@ export function ChildChecklistScreen({
         </section>
 
         <ReminderBanner
+          mode="child"
           tasks={dueReminderTasks}
-          onDismiss={onDismissReminder}
           onActionTask={onCompleteTask}
           actionLabel="Buat Sekarang!"
         />
@@ -220,10 +218,14 @@ export function ChildChecklistScreen({
                     </div>
                   </div>
 
-                  {task.completed && (task.parentReply || task.acknowledgedByParent) && (
+                  {task.completed && (
                     <div className="pt-2.5 border-t border-outline-variant/50 flex items-start gap-2 text-xs text-on-surface-variant">
                       <MessageSquareHeart
-                        className="w-3.5 h-3.5 text-secondary shrink-0 mt-0.5"
+                        className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                          task.acknowledgedByParent
+                            ? 'text-secondary'
+                            : 'text-tertiary'
+                        }`}
                         aria-hidden="true"
                       />
                       {task.parentReply ? (
@@ -233,9 +235,13 @@ export function ChildChecklistScreen({
                           </span>{' '}
                           "{task.parentReply}"
                         </p>
-                      ) : (
+                      ) : task.acknowledgedByParent ? (
                         <span>
-                          Sudah dilihat oleh {task.acknowledgedByName || 'ibu bapa'}
+                          Approved oleh {task.acknowledgedByName || 'ibu bapa'}
+                        </span>
+                      ) : (
+                        <span className="text-tertiary font-medium">
+                          Menunggu Approve daripada ibu/bapa
                         </span>
                       )}
                     </div>
