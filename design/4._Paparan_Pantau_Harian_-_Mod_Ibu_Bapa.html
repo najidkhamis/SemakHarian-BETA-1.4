@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+
+<html class="light" lang="ms"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Pantauan Hari Ini - SemakHarian</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary": "#ffffff",
+            "primary-fixed": "#d8e2ff",
+            "on-tertiary-container": "#fffbff",
+            "surface": "#f9f9ff",
+            "secondary-fixed-dim": "#4edea3",
+            "inverse-on-surface": "#ecf1ff",
+            "inverse-surface": "#263143",
+            "error": "#ba1a1a",
+            "inverse-primary": "#adc6ff",
+            "surface-tint": "#005ac2",
+            "error-container": "#ffdad6",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-highest": "#d8e3fb",
+            "primary-container": "#2170e4",
+            "on-primary-fixed-variant": "#004395",
+            "secondary-fixed": "#6ffbbe",
+            "on-secondary": "#ffffff",
+            "outline": "#727785",
+            "on-surface": "#111c2d",
+            "tertiary-container": "#b75b00",
+            "surface-container-high": "#dee8ff",
+            "background": "#f9f9ff",
+            "surface-container-low": "#f0f3ff",
+            "tertiary-fixed-dim": "#ffb786",
+            "on-secondary-fixed": "#002113",
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#424754",
+            "surface-bright": "#f9f9ff",
+            "primary-fixed-dim": "#adc6ff",
+            "on-secondary-fixed-variant": "#005236",
+            "on-error-container": "#93000a",
+            "surface-variant": "#d8e3fb",
+            "on-primary-fixed": "#001a42",
+            "tertiary-fixed": "#ffdcc6",
+            "on-secondary-container": "#00714d",
+            "surface-dim": "#cfdaf2",
+            "secondary": "#006c49",
+            "primary": "#0058be",
+            "surface-container": "#e7eeff",
+            "on-tertiary-fixed": "#311400",
+            "tertiary": "#924700",
+            "on-tertiary-fixed-variant": "#723600",
+            "on-primary-container": "#fefcff",
+            "secondary-container": "#6cf8bb",
+            "on-error": "#ffffff",
+            "outline-variant": "#c2c6d6",
+            "on-background": "#111c2d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "margin": "1.25rem",
+            "gutter": "0.75rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-lg": ["16px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-20 w-full bg-surface dark:bg-inverse-surface">
+<div class="flex justify-between items-center w-full px-margin max-w-xl mx-auto h-14">
+<div class="flex items-center gap-space-sm">
+<button aria-label="Kembali" class="flex items-center justify-center w-10 h-10 -ml-2 rounded-full text-on-surface dark:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface font-bold tracking-tight">SemakHarian</span>
+</div>
+<button class="px-3 py-2 rounded-xl text-primary dark:text-inverse-primary text-label-md font-label-md hover:bg-surface-container-low dark:hover:bg-surface-container-high active:scale-95 transition-transform duration-150" id="modeToggleBtn" type="button">
+        Tukar Mod
+      </button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="w-full max-w-xl mx-auto px-margin pt-space-md pb-space-xl">
+<!-- Page Header & Summary Pill -->
+<section class="mb-space-lg">
+<h1 class="font-headline-lg text-headline-lg text-on-surface mb-space-sm">Pantauan Hari Ini</h1>
+<div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-container-lowest border border-outline-variant">
+<span class="material-symbols-outlined text-[18px] text-secondary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-label-md text-label-md text-on-surface">2 daripada 4 selesai</span>
+</div>
+</section>
+<!-- Vertical Timeline Feed -->
+<section aria-label="Senarai aktiviti harian" class="relative">
+<!-- Subtle vertical timeline guide line -->
+<div aria-hidden="true" class="absolute left-[15px] top-6 bottom-6 w-[1px] bg-outline-variant/60 pointer-events-none"></div>
+<div class="flex flex-col gap-gutter">
+<!-- Card 1: Completed -->
+<article class="relative pl-9">
+<span aria-hidden="true" class="absolute left-[10px] top-6 w-[11px] h-[11px] rounded-full bg-secondary ring-4 ring-background"></span>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-md">
+<div class="flex items-start justify-between gap-2 mb-space-sm">
+<div>
+<h2 class="font-body-lg text-body-lg font-semibold text-on-surface">Makan tengah hari di rumah</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">1:35 petang</p>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container/40 text-on-secondary-container font-label-sm text-label-sm shrink-0">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check</span>
+                Selesai
+              </span>
+</div>
+<div class="flex gap-3 mt-3">
+<img class="w-20 h-20 rounded-lg object-cover shrink-0 border border-outline-variant bg-surface-container-low" data-alt="A close-up overhead photograph of a warm home-cooked Malaysian chicken rice meal served on a clean white ceramic plate on a light wooden dining table. Soft natural daylight streams from a nearby window, illuminating the tender steamed chicken, fragrant rice, and small bowl of clear soup. Minimalist, calm, and authentic domestic aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCUTMdhcWcbwszetXTQSv-vj_xBT0c7CQb-rA6SwJaFen8zk-6eIe8jo_7F05McHiIoNr2DC_WzKlXtw-ptU_tC1dfbhSdTfwwTgoPN_tXvxKy0jP6Emgp8bxfd1hahr5h6Ad7VhmUQ1r-BYl0oz7cFWoK6nmYOdBShsFEygje_Blr3ek0PYat1A5LAIcSYqMW2gKNIic9DL3iMfWuAUOgLG-Zlavdf-mft7Lfc0RA"/>
+<div class="flex flex-col justify-between min-w-0">
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2">
+                  "Saya dan adik tengah makan nasi ayam yang ibu masak tadi."
+                </p>
+<div class="mt-2">
+<button class="inline-flex items-center gap-1 font-label-md text-label-md text-primary hover:underline active:scale-95 transition-transform duration-150" onclick="openDetail('Makan tengah hari di rumah', '1:35 petang', 'Saya dan adik tengah makan nasi ayam yang ibu masak tadi.')" type="button">
+                    Lihat Penuh
+                  </button>
+</div>
+</div>
+</div>
+</div>
+</article>
+<!-- Card 2: Completed -->
+<article class="relative pl-9">
+<span aria-hidden="true" class="absolute left-[10px] top-6 w-[11px] h-[11px] rounded-full bg-secondary ring-4 ring-background"></span>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-md">
+<div class="flex items-start justify-between gap-2 mb-space-sm">
+<div>
+<h2 class="font-body-lg text-body-lg font-semibold text-on-surface">Sampai di sekolah</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">7:28 pagi</p>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container/40 text-on-secondary-container font-label-sm text-label-sm shrink-0">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check</span>
+                Selesai
+              </span>
+</div>
+<div class="flex gap-3 mt-3">
+<img class="w-20 h-20 rounded-lg object-cover shrink-0 border border-outline-variant bg-surface-container-low" data-alt="A bright morning photograph of a clean Malaysian primary school entrance gate with neat green landscaping and a covered walkway under soft early morning sunlight. Calm, reassuring atmosphere with clear blue sky and gentle shadows, captured in a clean, natural light-mode photographic style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCH-Thx6WBUQUeBCA2hB-ehO_bRAxUZlXzKN7wnAnoBRm5U2BWHz-etRnZE4J4pBZyJduDwf1EO-XFpakfhvuxAKtf6DV1F4BNt5bXH3L9UK-qkMJyVD6qKPcgwQWfdL9i4ZiZG_czzbaa77et7YvV0tTuyRtinO1aVc-DKDQ2LWLuF67NrjOUPcvDb75rImggDKLDODAoeFf6_qA1uRtKArZG5cL2ZogC3DX0VwcE"/>
+<div class="flex flex-col justify-between min-w-0">
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2">
+                  "Dah sampai sekolah dengan selamat."
+                </p>
+<div class="mt-2">
+<button class="inline-flex items-center gap-1 font-label-md text-label-md text-primary hover:underline active:scale-95 transition-transform duration-150" onclick="openDetail('Sampai di sekolah', '7:28 pagi', 'Dah sampai sekolah dengan selamat.')" type="button">
+                    Lihat Penuh
+                  </button>
+</div>
+</div>
+</div>
+</div>
+</article>
+<!-- Card 3: Pending -->
+<article class="relative pl-9">
+<span aria-hidden="true" class="absolute left-[10px] top-6 w-[11px] h-[11px] rounded-full bg-outline-variant ring-4 ring-background"></span>
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-space-md">
+<div class="flex items-start justify-between gap-2">
+<div>
+<h2 class="font-body-lg text-body-lg font-semibold text-on-surface">Siapkan kerja sekolah Matematik</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Dijadualkan 3:30 petang</p>
+</div>
+<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm shrink-0">
+                Belum selesai
+              </span>
+</div>
+</div>
+</article>
+</div>
+</section>
+</main>
+<!-- Lightweight Detail Sheet Modal -->
+<div aria-labelledby="modalTitle" aria-modal="true" class="fixed inset-0 z-30 hidden items-end sm:items-center justify-center bg-on-surface/25 p-4" id="detailModal" role="dialog">
+<div class="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-xl p-space-lg">
+<div class="flex items-start justify-between gap-3 mb-space-sm">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface" id="modalTitle"></h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5" id="modalTime"></p>
+</div>
+<button aria-label="Tutup" class="w-9 h-9 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform duration-150" onclick="closeDetail()" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-space-sm" id="modalExcerpt"></p>
+<div class="mt-space-lg">
+<button class="w-full min-h-[48px] rounded-xl bg-primary text-on-primary font-label-lg text-label-lg active:scale-95 transition-transform duration-150" onclick="closeDetail()" type="button">
+          Tutup
+        </button>
+</div>
+</div>
+</div>
+<script>
+    function openDetail(title, time, excerpt) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalTime').textContent = time;
+      document.getElementById('modalExcerpt').textContent = '"' + excerpt + '"';
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetail() {
+      const modal = document.getElementById('detailModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('detailModal').addEventListener('click', function (e) {
+      if (e.target === this) closeDetail();
+    });
+  </script>
+</body></html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+
+<html class="light" lang="ms"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Perincian Aktiviti - SemakHarian</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary": "#ffffff",
+            "primary-fixed": "#d8e2ff",
+            "on-tertiary-container": "#fffbff",
+            "surface": "#f9f9ff",
+            "secondary-fixed-dim": "#4edea3",
+            "inverse-on-surface": "#ecf1ff",
+            "inverse-surface": "#263143",
+            "error": "#ba1a1a",
+            "inverse-primary": "#adc6ff",
+            "surface-tint": "#005ac2",
+            "error-container": "#ffdad6",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-highest": "#d8e3fb",
+            "primary-container": "#2170e4",
+            "on-primary-fixed-variant": "#004395",
+            "secondary-fixed": "#6ffbbe",
+            "on-secondary": "#ffffff",
+            "outline": "#727785",
+            "on-surface": "#111c2d",
+            "tertiary-container": "#b75b00",
+            "surface-container-high": "#dee8ff",
+            "background": "#f9f9ff",
+            "surface-container-low": "#f0f3ff",
+            "tertiary-fixed-dim": "#ffb786",
+            "on-secondary-fixed": "#002113",
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#424754",
+            "surface-bright": "#f9f9ff",
+            "primary-fixed-dim": "#adc6ff",
+            "on-secondary-fixed-variant": "#005236",
+            "on-error-container": "#93000a",
+            "surface-variant": "#d8e3fb",
+            "on-primary-fixed": "#001a42",
+            "tertiary-fixed": "#ffdcc6",
+            "on-secondary-container": "#00714d",
+            "surface-dim": "#cfdaf2",
+            "secondary": "#006c49",
+            "primary": "#0058be",
+            "surface-container": "#e7eeff",
+            "on-tertiary-fixed": "#311400",
+            "tertiary": "#924700",
+            "on-tertiary-fixed-variant": "#723600",
+            "on-primary-container": "#fefcff",
+            "secondary-container": "#6cf8bb",
+            "on-error": "#ffffff",
+            "outline-variant": "#c2c6d6",
+            "on-background": "#111c2d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "margin": "1.25rem",
+            "gutter": "0.75rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-lg": ["16px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col antialiased">
+<header class="sticky top-0 z-20 w-full bg-surface dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center w-full px-margin max-w-xl mx-auto h-14">
+<div class="flex items-center gap-gutter">
+<button aria-label="Kembali" class="flex items-center justify-center w-10 h-10 -ml-2 rounded-full text-on-surface dark:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface tracking-tight">SemakHarian</span>
+</div>
+<button class="px-3 py-1.5 rounded-lg text-label-md font-label-md text-primary dark:text-inverse-primary hover:bg-surface-container-low dark:hover:bg-surface-container-high active:scale-95 transition-transform duration-150" type="button">
+        Tukar Mod
+      </button>
+</div>
+</header>
+<main class="flex-1 w-full max-w-xl mx-auto px-margin py-space-lg flex flex-col justify-between gap-space-lg">
+<div class="flex flex-col gap-space-lg">
+<section class="flex flex-col gap-space-xs">
+<p class="font-label-sm text-label-sm text-primary">Perincian Aktiviti</p>
+<h1 class="font-headline-md text-headline-md text-on-surface">Makan tengah hari di rumah</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Dihantar oleh Adam • 1:35 petang</p>
+</section>
+<section class="w-full overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
+<img class="w-full aspect-[4/3] object-cover block" data-alt="A realistic, warm natural-light photograph of a home-cooked Malaysian chicken rice meal served on a clean ceramic plate on a wooden family dining table. Steamed fragrant rice, sliced roasted chicken, fresh cucumber slices, and a small bowl of clear soup and chili sauce are neatly arranged. Soft daylight from a nearby window illuminates the cozy, tidy home dining setting with a calm, reassuring, minimalist aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBDMGOpyAALEKzAHc6vJH-x5jk9IMhLiA5bHjWAGjjt0EsAuT8qU1GfkXOgxGCJhdzg0EP4ZHXaguN8RU7hSejX56ucUNducu53QFXmIwb9e5acJHa8v34tso_EZ01qLjue1AXfDvSiUoREauvuVRH2pSSLf_Hfza6Huwl6-e1JnF-dokJcNt3miPgcxka854CsYqES1_cb_EnsxHMCikFt2kWlCDHnz7Jucs8DXrc"/>
+</section>
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-space-md flex flex-col gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Nota daripada Adam</span>
+<p class="font-body-lg text-body-lg text-on-surface">
+          "Saya dan adik tengah makan nasi ayam yang ibu masak tadi."
+        </p>
+</section>
+</div>
+<div class="pt-space-sm pb-space-md">
+<button class="w-full min-h-[52px] px-space-lg rounded-xl bg-primary text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-space-sm hover:bg-primary-container active:scale-95 transition-all duration-150" id="acknowledge-btn" type="button">
+<span id="acknowledge-text">Tanda Sudah Dilihat</span>
+</button>
+</div>
+</main>
+<script>
+    const btn = document.getElementById('acknowledge-btn');
+    const btnText = document.getElementById('acknowledge-text');
+    let acknowledged = false;
+
+    btn.addEventListener('click', () => {
+      if (acknowledged) return;
+      acknowledged = true;
+      btn.classList.remove('bg-primary', 'text-on-primary', 'hover:bg-primary-container');
+      btn.classList.add('bg-secondary-container', 'text-on-secondary-container');
+      btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check_circle</span><span>Sudah Dilihat</span>';
+    });
+  </script>
+</body></html>

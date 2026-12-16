@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix Remix Semak Harian BETA 1.3",
+  "description": "Pantau anak-anak anda di rumah dengan mudah!",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
