@@ -15,7 +15,7 @@ export function ReminderBanner({
   showChildName = false,
   onDismiss,
   onActionTask,
-  actionLabel = 'Selesai',
+  actionLabel = 'Buat Sekarang!',
 }: ReminderBannerProps) {
   if (tasks.length === 0) return null;
 

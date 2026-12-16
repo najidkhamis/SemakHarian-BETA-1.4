@@ -146,7 +146,7 @@ export function ModeSelectScreen({
                       </span>
                     </div>
                     <p className="text-sm text-on-surface-variant mt-1">
-                      Semak aktiviti harian &amp; tekan butang selesai
+                      Semak aktiviti harian &amp; tekan butang Buat Sekarang!
                     </p>
                     <p className="text-xs font-medium text-primary mt-2 tabular-nums">
                       {selectedChild.name}: {selectedChildDone} daripada{' '}

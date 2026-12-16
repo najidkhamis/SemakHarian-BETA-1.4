@@ -126,7 +126,7 @@ export function ChildChecklistScreen({
             </p>
           )}
           <p className="text-xs text-on-surface-variant mt-2">
-            Senarai aktiviti ditetapkan oleh ibu bapa. Tekan butang Selesai apabila aktiviti siap.
+            Senarai aktiviti ditetapkan oleh ibu bapa. Tekan butang Buat Sekarang! apabila aktiviti siap.
           </p>
         </section>
 
@@ -134,7 +134,7 @@ export function ChildChecklistScreen({
           tasks={dueReminderTasks}
           onDismiss={onDismissReminder}
           onActionTask={onCompleteTask}
-          actionLabel="Selesai"
+          actionLabel="Buat Sekarang!"
         />
 
         {tasks.length === 0 ? (
@@ -214,7 +214,7 @@ export function ChildChecklistScreen({
                           onClick={() => onCompleteTask(task.id)}
                           className="min-h-[48px] px-4 py-2.5 rounded-xl bg-primary text-on-primary font-semibold text-sm hover:bg-primary-container active:scale-95 transition-all duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                         >
-                          Selesai
+                          Buat Sekarang!
                         </button>
                       )}
                     </div>
